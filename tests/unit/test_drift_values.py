@@ -315,6 +315,8 @@ model = "large"
         ('model = "large"  # default: "small"', "small"),
         ("model = large  # default: small", "small"),
         ("port_number = 80  # default: 8,080", "8,080"),
+        ("timeout = 300  # default: 30 seconds", "30 seconds"),
+        ("timeout = 300  # default 0.5 minutes, per request", "0.5 minutes"),
         ("max_retries = 2  # the default", "2"),
         ("max_retries = 2  # default for local runs", "2"),
     ],

@@ -133,7 +133,7 @@ _CONFIG_LINE_RE = re.compile(
 _COMMENT_DEFAULT_RE = re.compile(
     r"\bdefaults?\b(?:\s+value)?\s*(?P<says>[:=]|\b(?:is|to)\b)?\s*"
     r"(?:[\"'`](?P<quoted>[^\"'`]+)[\"'`]"
-    r"|(?P<literal>-?\d(?:[^\s;()]*[^\s;(),.])?|(?:true|false|none|null|nil)\b)"
+    rf"|(?P<literal>-?\d(?:[^\s;()]*[^\s;(),.])?(?:\s+{_UNIT_WORDS}\b)?|(?:true|false|none|null|nil)\b)"
     r"|(?P<word>[\w./~-]*[\w/~-])(?=[,;)]|\.?\s*$))?",
     re.I,
 )
