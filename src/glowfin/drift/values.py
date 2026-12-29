@@ -76,7 +76,10 @@ _SCOPE_STOPWORDS = frozenset(
     "api cli command commands field fields spec type types name names general common basic "
     "advanced other more how use using set setup".split()
 )
-_STOP_GAP = r"(?!(?:when|if|which|that|and|or|but|unless|while|because|is|are|was)\b)"
+_STOP_GAP = (
+    r"(?!(?:when|if|which|that|and|or|but|unless|while|because|is|are|was|"
+    r"no|not|never)\b)"
+)
 _KEY = r"`(?P<key>-{0,2}[A-Za-z_][\w.-]*)`"
 # A bare number may group its thousands: "(default 3,000)" is 3000, not 3.
 _BARE_NUMBER = r"-?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!,?\d)|-?\d[\w.]*%?"
@@ -98,6 +101,15 @@ _PROSE = [
 _CONFIG_BLOCKS = frozenset({"toml", "ini", "cfg", "yaml", "yml", "conf", "properties"})
 _CONFIG_LINE_RE = re.compile(
     r"^\s*(?P<key>[A-Za-z_][\w.-]*)\s*[=:]\s*(?P<val>[^#]+?)\s*#\s*(?P<comment>.*)$"
+)
+# The default a comment gives itself: "default: 3", "the default is `small`", "(default 3)". An
+# unquoted word counts only when nothing follows it: "default: see the list" gives no value.
+_COMMENT_DEFAULT_RE = re.compile(
+    r"\bdefaults?\b(?:\s+value)?\s*(?P<says>[:=]|\b(?:is|to)\b)?\s*"
+    r"(?:[\"'`](?P<quoted>[^\"'`]+)[\"'`]"
+    r"|(?P<literal>-?\d(?:[^\s;()]*[^\s;(),.])?|(?:true|false|none|null|nil)\b)"
+    r"|(?P<word>[\w./~-]*[\w/~-])(?=[,;)]|\.?\s*$))?",
+    re.I,
 )
 _BARE_LITERAL_RE = re.compile(r"^(?:-?\d[\w.]*%?|true|false|none|null|nil)$", re.I)
 _KEY_RE = re.compile(r"^-{0,2}[A-Za-z_][\w.-]*$")
@@ -184,12 +196,15 @@ class ValueVerdict:
 
 def value_claims(statements: list[Statement]) -> list[ValueClaim]:
     """Every explicit ``(name, default)`` pair the documentation states."""
+    from glowfin.drift.mentions import about_the_past
+
     claims: list[ValueClaim] = []
     for statement in statements:
         if statement.columns:
             claims += _table_claims(statement)
         elif statement.block is None:
-            claims += _prose_claims(statement)
+            if not about_the_past(statement):
+                claims += _prose_claims(statement)
         elif statement.block in _CONFIG_BLOCKS:
             claims += _config_claims(statement)
     return [c for c in claims if _usable(c)]
@@ -303,9 +318,13 @@ def _prose_claims(statement: Statement) -> list[ValueClaim]:
 
 def _config_claims(statement: Statement) -> list[ValueClaim]:
     match = _CONFIG_LINE_RE.match(statement.text)
-    if not match or not re.search(r"\bdefaults?\b", match.group("comment"), re.I):
+    default = _COMMENT_DEFAULT_RE.search(match.group("comment")) if match else None
+    if not match or not default:
         return []
-    return [ValueClaim(statement, match.group("key"), _unquote(match.group("val")), "config")]
+    quoted, literal, word = default.group("quoted", "literal", "word")
+    otherwise = word or "" if default.group("says") else match.group("val")
+    raw = quoted or literal or otherwise
+    return [ValueClaim(statement, match.group("key"), _unquote(raw), "config")]
 
 
 # --- reading values ---------------------------------------------------------------------------
