@@ -620,8 +620,8 @@ app shows them within seconds.
 
 ### contradictions.py: pages that disagree (no LLM)
 - Compares the values `values.py` read from two pages when the code doesn't settle the default.
-- Leaves out flags, one-word names, dotted paths, names several places in the code define and pages
-  of other releases, since two pages may then mean different settings.
+- Leaves out flags, one-word names, dotted paths, names the code defines more than once, values for
+  one case ("10 on the free plan") and pages of one release, since two pages may then mean different settings.
 - Medium confidence: nothing says which page is right.
 
 ### judge.py: statements (LLM)

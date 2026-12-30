@@ -54,7 +54,7 @@ from glowfin.drift.evidence import (
     setting_anchors,
     words_of,
 )
-from glowfin.drift.findings import DriftFinding
+from glowfin.drift.findings import DriftFinding, fingerprint
 from glowfin.drift.fixes import attach_fixes
 from glowfin.drift.history import History
 from glowfin.drift.judge import Item, StatementJudge
@@ -318,6 +318,8 @@ def _contradiction_finding(pair: Contradiction, roles: dict[str, DocRole]) -> Dr
             "target_value": pair.other.value,
         },
         doc_role=roles.get(s.doc_file, DocRole.CURRENT).value,
+        # Not the ID of the same line's value check: dismissing one must not hide the other.
+        fingerprint=fingerprint(s.doc_file, "page", s.text, pair.claim.key),
     )
 
 
@@ -387,8 +389,7 @@ async def check_statements(
     # Any two checked pages can contradict each other, a contributing guide's included.
     documented = value_claims(statements)
     index = await asyncio.to_thread(ValueIndex.build, root, workspace.tree, claims + documented)
-    verdicts = check_values(claims, index)
-    for verdict in verdicts:
+    for verdict in check_values(claims, index):
         s = verdict.claim.statement
         decided.add((s.doc_file, s.line))
         evidence = verdict.evidence
@@ -418,10 +419,11 @@ async def check_statements(
                 doc_role=roles.get(s.doc_file, DocRole.CURRENT).value,
             )
         )
-    pairs = await asyncio.to_thread(
-        find_contradictions, documented, verdicts, index, root, workspace.tree
-    )
-    findings += [_contradiction_finding(pair, roles) for pair in pairs]
+    pairs = await asyncio.to_thread(find_contradictions, documented, index, root, workspace.tree)
+    for pair in pairs:
+        for side in (pair.claim.statement, pair.other.statement):
+            decided.add((side.doc_file, side.line))
+        findings.append(_contradiction_finding(pair, roles))
 
     if docs:
         report("links", len(findings), len(statements))

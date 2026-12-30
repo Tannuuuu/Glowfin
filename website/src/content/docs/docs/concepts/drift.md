@@ -116,11 +116,13 @@ are compared only when they plainly mean the same setting. Glowfin says nothing 
 
 - flags, since two subcommands can share one;
 - one-word names (`timeout`, `PORT`) and dotted paths, which many parts of a project have;
-- a name that several places in the code define;
+- a name the code sets a value for, or an environment variable that fills a settings field;
+- a name that the code defines more than once;
 - a name that no code file defines, given by pages in sibling folders, such as `docs/router/` and
   `docs/worker/` (environment variables of three words or more are still compared);
 - a name with several values on one page, or with more than two values across the pages;
-- pages in a release's folder.
+- a value for one case, such as "10 on the free plan";
+- pages of one release, such as `docs/v1/`.
 
 ### Links
 

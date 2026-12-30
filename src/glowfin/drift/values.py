@@ -1275,13 +1275,13 @@ def is_specific(claim: ValueClaim) -> bool:
     )
 
 
-def _binding_value(binding: Binding) -> str:
-    """Attach the unit implied by ``binding.name`` when the code holds a bare number."""
-    if _unit_readings(binding.value) is None and _number(binding.value.strip().lower()) is not None:
-        unit = _name_unit(binding.name)
+def with_name_unit(name: str, value: str) -> str:
+    """``value`` with the unit ``name`` implies when it is a bare number: ``ttl_hours``, 24."""
+    if _unit_readings(value) is None and _number(value.strip().lower()) is not None:
+        unit = _name_unit(name)
         if unit is not None:
-            return f"{binding.value}{unit}"
-    return binding.value
+            return f"{value}{unit}"
+    return value
 
 
 def check_values(claims: list[ValueClaim], index: ValueIndex) -> list[ValueVerdict]:
@@ -1295,7 +1295,8 @@ def check_values(claims: list[ValueClaim], index: ValueIndex) -> list[ValueVerdi
             (
                 b
                 for b in pool
-                if agree(claim.value, b.value) or agree(claim.value, _binding_value(b))
+                if agree(claim.value, b.value)
+                or agree(claim.value, with_name_unit(b.name, b.value))
             ),
             None,
         )
